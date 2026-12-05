@@ -37,7 +37,7 @@
   <div class="sub">Heard in a Silent City</div>
   <button id="startBtn">はじめる</button>
   <button id="resetBtn" style="font-size:13px;padding:8px 20px;background:#232a44">データを消して最初から</button>
-  <div id="ver">試作 v0.3.4 ― ユーマと柴犬</div>
+  <div id="ver">試作 v0.3.5 ― ユーマと柴犬</div>
 </div>
 <div id="wrap">
   <canvas id="cv" width="960" height="540"></canvas>
@@ -191,6 +191,7 @@ bindBtn('bA', ()=>inp.actionPressed=true);
 bindBtn('bS', ()=>inp.switchPressed=true);
 let uiStarted = false;
 document.getElementById('startBtn').onclick = ()=>{
+  if(window.BGM_gate && BGM_gate()) return;
   uiStarted = true;
   if(window.BGM_switch) BGM_switch('aqua');
   document.getElementById('title').style.display='none';
@@ -202,7 +203,7 @@ document.getElementById('startBtn').onclick = ()=>{
     ]);
   }
 };
-document.getElementById('resetBtn').onclick = ()=>{ uiStarted = true; if(window.BGM_switch) BGM_switch('aqua'); try{ localStorage.removeItem(SAVE_KEY); }catch(e){} st = newState(); document.getElementById('title').style.display='none'; st.started=true; say(st,[{who:'', text:'（最初からはじめる）'}]); };
+document.getElementById('resetBtn').onclick = ()=>{ if(window.BGM_gate && BGM_gate()) return; uiStarted = true; if(window.BGM_switch) BGM_switch('aqua'); try{ localStorage.removeItem(SAVE_KEY); }catch(e){} st = newState(); document.getElementById('title').style.display='none'; st.started=true; say(st,[{who:'', text:'（最初からはじめる）'}]); };
 function drawChar(c, active){
   const moving = Math.abs(c.vx) > 0.1 && c.ground;
   const frame = !c.ground ? 'A' : (moving ? (Math.floor(st.time/9)%2 ? 'A':'B') : 'Stand');
@@ -315,7 +316,7 @@ bgmBtn.addEventListener('click', (e)=>{
   bgmOn = !bgmOn;
   localStorage.setItem('wv-bgm-on', bgmOn ? '1' : '0');
   paintBtn();
-  if(bgmOn){ ensureAC(); startSong(curSong); } else { stopSong(); }
+  if(bgmOn){ armAudio(); } else { stopSong(); }
 });
 function mf(n){ return 440 * Math.pow(2, (n - 69) / 12); }
 function ensureAC(){
@@ -374,15 +375,33 @@ function startSong(name){
 }
 function stopSong(){ if(schedTimer) clearInterval(schedTimer); schedTimer = null; }
 window.BGM_switch = (name)=>{ if(name !== curSong){ if(AC && bgmOn) startSong(name); else curSong = name; } };
-function firstGesture(){
+/* Title gate (unified spec 2026-12-05): with BGM on, the first tap anywhere only
+   starts the title music; a start button begins the game only on a later tap.
+   The AudioContext is created only inside click/touchend handlers, resumed in
+   the same call when state!=='running', and never created at load.
+   pointerdown/keydown/touchend only retry resume on an existing context. */
+let audioLive = false;
+function armAudio(){
   ensureAC();
-  if(AC && AC.state === 'suspended') AC.resume();
+  if(AC && AC.state !== 'running') AC.resume();
   if(bgmOn && !schedTimer) startSong(curSong);
+  audioLive = true;
 }
-addEventListener('pointerdown', firstGesture);
-addEventListener('touchend', firstGesture);
-addEventListener('click', firstGesture);
-addEventListener('keydown', firstGesture);
+function retryResume(){ if(AC && AC.state !== 'running') AC.resume(); }
+addEventListener('pointerdown', retryResume);
+addEventListener('keydown', retryResume);
+addEventListener('touchend', retryResume);
+addEventListener('click', (e)=>{
+  if(!bgmOn || audioLive){ retryResume(); return; }
+  if(e.target && e.target.closest && e.target.closest('#startBtn,#resetBtn,#bgmBtn')) return;
+  armAudio();
+}, true);
+window.BGM_gate = ()=>{
+  if(!bgmOn) return false;
+  if(!audioLive){ armAudio(); return true; }
+  if(AC && AC.state !== 'running'){ AC.resume(); return true; }
+  return false;
+};
 </script>
 </body>
 </html>
