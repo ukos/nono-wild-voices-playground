@@ -37,7 +37,7 @@
   <div class="sub">Heard in a Silent City</div>
   <button id="startBtn">はじめる</button>
   <button id="resetBtn" style="font-size:13px;padding:8px 20px;background:#232a44">データを消して最初から</button>
-  <div id="ver">試作 v0.3.2 ― ユーマと柴犬</div>
+  <div id="ver">試作 v0.3.3 ― ユーマと柴犬</div>
 </div>
 <div id="wrap">
   <canvas id="cv" width="960" height="540"></canvas>
@@ -189,7 +189,9 @@ bindBtn('bR', ()=>keys['ArrowRight']=true, ()=>keys['ArrowRight']=false);
 bindBtn('bJ', ()=>keys['ArrowUp']=true, ()=>keys['ArrowUp']=false);
 bindBtn('bA', ()=>inp.actionPressed=true);
 bindBtn('bS', ()=>inp.switchPressed=true);
+let uiStarted = false;
 document.getElementById('startBtn').onclick = ()=>{
+  uiStarted = true;
   if(window.BGM_switch) BGM_switch('aqua');
   document.getElementById('title').style.display='none';
   if(!st.started){ st.started=true;
@@ -200,7 +202,7 @@ document.getElementById('startBtn').onclick = ()=>{
     ]);
   }
 };
-document.getElementById('resetBtn').onclick = ()=>{ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} st = newState(); document.getElementById('title').style.display='none'; st.started=true; say(st,[{who:'', text:'（最初からはじめる）'}]); };
+document.getElementById('resetBtn').onclick = ()=>{ uiStarted = true; if(window.BGM_switch) BGM_switch('aqua'); try{ localStorage.removeItem(SAVE_KEY); }catch(e){} st = newState(); document.getElementById('title').style.display='none'; st.started=true; say(st,[{who:'', text:'（最初からはじめる）'}]); };
 function drawChar(c, active){
   const moving = Math.abs(c.vx) > 0.1 && c.ground;
   const frame = !c.ground ? 'A' : (moving ? (Math.floor(st.time/9)%2 ? 'A':'B') : 'Stand');
@@ -284,7 +286,7 @@ function frame(){
   inp.right = !!(keys['ArrowRight']||keys['d']);
   inp.jump = !!(keys['ArrowUp']||keys['w']||keys[' ']);
   const wasCleared = st.cleared;
-  step(st, inp);
+  if(uiStarted) step(st, inp);
   if(st.cleared && !wasCleared) save();
   inp.actionPressed=false; inp.switchPressed=false;
   draw();
