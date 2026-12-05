@@ -22,7 +22,7 @@
   @media (orientation: portrait){ #rotate-notice{display:flex} }
   button:active{background:#3d4a75}
   #title{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:5}
-  #title img{width:88vw;max-width:840px;border:1px solid #fff;border-radius:18px}
+  #title img{width:min(88vw,56dvh);border:1px solid #fff;border-radius:18px}
   #title .sub{color:#9fb4d8;font-size:14px;letter-spacing:.2em}
   #title button{flex:none;padding:14px 42px;font-size:19px}
   #ver{color:#5c6580;font-size:12px;color:#5c6580}
@@ -36,7 +36,7 @@
   <div class="sub">Heard in a Silent City</div>
   <button id="startBtn">はじめる</button>
   <button id="resetBtn" style="font-size:13px;padding:8px 20px;background:#232a44">データを消して最初から</button>
-  <div id="ver">試作 v0.3 ― ユーマと柴犬</div>
+  <div id="ver">試作 v0.3.1 ― ユーマと柴犬</div>
 </div>
 <div id="wrap">
   <canvas id="cv" width="960" height="540"></canvas>
