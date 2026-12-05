@@ -37,7 +37,7 @@
   <div class="sub">Heard in a Silent City</div>
   <button id="startBtn">はじめる</button>
   <button id="resetBtn" style="font-size:13px;padding:8px 20px;background:#232a44">データを消して最初から</button>
-  <div id="ver">試作 v0.3.3 ― ユーマと柴犬</div>
+  <div id="ver">試作 v0.3.4 ― ユーマと柴犬</div>
 </div>
 <div id="wrap">
   <canvas id="cv" width="960" height="540"></canvas>
@@ -321,6 +321,7 @@ function mf(n){ return 440 * Math.pow(2, (n - 69) / 12); }
 function ensureAC(){
   if(AC) { if(AC.state === 'suspended') AC.resume(); return; }
   AC = new (window.AudioContext || window.webkitAudioContext)();
+  if(AC.state === 'suspended') AC.resume();
   master = AC.createGain(); master.gain.value = 0.9; master.connect(AC.destination);
 }
 function tone(t, note, durBeats, spb, layer){
@@ -375,9 +376,12 @@ function stopSong(){ if(schedTimer) clearInterval(schedTimer); schedTimer = null
 window.BGM_switch = (name)=>{ if(name !== curSong){ if(AC && bgmOn) startSong(name); else curSong = name; } };
 function firstGesture(){
   ensureAC();
+  if(AC && AC.state === 'suspended') AC.resume();
   if(bgmOn && !schedTimer) startSong(curSong);
 }
 addEventListener('pointerdown', firstGesture);
+addEventListener('touchend', firstGesture);
+addEventListener('click', firstGesture);
 addEventListener('keydown', firstGesture);
 </script>
 </body>
