@@ -30,12 +30,13 @@
 </style>
 </head>
 <body>
+<button id="bgmBtn" style="position:fixed;top:10px;right:10px;z-index:25;width:auto;flex:none;padding:8px 14px;font-size:14px;border-radius:999px;background:rgba(20,26,44,.85);border:1px solid #4a5878">♪ BGM</button>
 <div id="title">
   <img id="logoImg" alt="WILD VOICES">
   <div class="sub">Heard in a Silent City</div>
   <button id="startBtn">はじめる</button>
   <button id="resetBtn" style="font-size:13px;padding:8px 20px;background:#232a44">データを消して最初から</button>
-  <div id="ver">試作 v0.2 ― ユーマと柴犬</div>
+  <div id="ver">試作 v0.3 ― ユーマと柴犬</div>
 </div>
 <div id="wrap">
   <canvas id="cv" width="960" height="540"></canvas>
@@ -188,6 +189,7 @@ bindBtn('bJ', ()=>keys['ArrowUp']=true, ()=>keys['ArrowUp']=false);
 bindBtn('bA', ()=>inp.actionPressed=true);
 bindBtn('bS', ()=>inp.switchPressed=true);
 document.getElementById('startBtn').onclick = ()=>{
+  if(window.BGM_switch) BGM_switch('aqua');
   document.getElementById('title').style.display='none';
   if(!st.started){ st.started=true;
     say(st,[
@@ -288,6 +290,92 @@ function frame(){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+</script>
+<script>
+"use strict";
+/* BGM: Saint-Saëns, The Carnival of the Animals (1886, public domain).
+   Note data transcribed from the Kunst der Fuge MIDI sequences by Ramón Pajares.
+   Title = XIII. The Swan (bars 3-10, 6/4, 48 beats); Game = VII. Aquarium (bars 2-9, 4/4, 32 beats).
+   Arrangement rule: no single-note steps; layers 0=melody 1=pad 2=bass 3=ripple. */
+const BGM_DATA = {"swan": [[0.0, 67, 1.0, 0], [0.0, 62, 6, 1], [0.0, 59, 6, 1], [0.0, 67, 6, 1], [0, 43, 3, 2], [0.0, 59, 0.5, 3], [0.5, 71, 0.5, 3], [1.0, 66, 1.0, 0], [1.0, 59, 0.5, 3], [1.5, 71, 0.5, 3], [2.0, 59, 1.0, 0], [2.0, 59, 0.5, 3], [2.5, 71, 0.5, 3], [3.0, 64, 1.0, 0], [3, 50, 3, 2], [3.0, 59, 0.5, 3], [3.5, 71, 0.5, 3], [4.0, 62, 1.0, 0], [4.0, 59, 0.5, 3], [4.5, 71, 0.5, 3], [5.0, 55, 1.0, 0], [5.0, 59, 0.5, 3], [5.5, 71, 0.5, 3], [6.0, 57, 2.5, 0], [6.0, 64, 6, 1], [6.0, 67, 6, 1], [6.0, 57, 6, 1], [6, 45, 3, 2], [6.0, 60, 0.5, 3], [6.5, 72, 0.5, 3], [7.0, 60, 0.5, 3], [7.5, 72, 0.5, 3], [8.0, 60, 0.5, 3], [8.5, 59, 0.5, 0], [8.5, 72, 0.5, 3], [9.0, 60, 1.75, 0], [9, 52, 3, 2], [9.0, 60, 0.5, 3], [9.5, 72, 0.5, 3], [10.0, 60, 0.5, 3], [10.5, 72, 0.5, 3], [11.0, 60, 0.5, 3], [11.5, 72, 0.5, 3], [12.0, 52, 1.75, 0], [12.0, 57, 6, 1], [12.0, 64, 6, 1], [12.0, 60, 6, 1], [12, 48, 3, 2], [12.0, 60, 0.5, 3], [12.5, 72, 0.5, 3], [13.0, 60, 0.5, 3], [13.5, 72, 0.5, 3], [14.0, 54, 0.5, 0], [14.0, 60, 0.5, 3], [14.5, 55, 0.5, 0], [14.5, 72, 0.5, 3], [15.0, 57, 0.5, 0], [15, 55, 3, 2], [15.0, 60, 0.5, 3], [15.5, 59, 0.5, 0], [15.5, 72, 0.5, 3], [16.0, 60, 0.5, 0], [16.0, 60, 0.5, 3], [16.5, 62, 0.5, 0], [16.5, 72, 0.5, 3], [17.0, 64, 0.5, 0], [17.0, 60, 0.5, 3], [17.5, 66, 0.5, 0], [17.5, 72, 0.5, 3], [18.0, 71, 3.5, 0], [18.0, 62, 6, 1], [18.0, 67, 6, 1], [18.0, 59, 6, 1], [18, 43, 3, 2], [18.0, 59, 0.5, 3], [18.5, 71, 0.5, 3], [19.0, 59, 0.5, 3], [19.5, 71, 0.5, 3], [20.0, 59, 0.5, 3], [20.5, 71, 0.5, 3], [21, 50, 3, 2], [21.0, 59, 0.5, 3], [21.5, 71, 0.5, 3], [22.0, 59, 0.5, 3], [22.5, 71, 0.5, 3], [23.0, 59, 0.5, 3], [23.5, 71, 0.5, 3], [24.0, 67, 1.0, 0], [24.0, 62, 6, 1], [24.0, 59, 6, 1], [24.0, 67, 6, 1], [24, 43, 3, 2], [24.0, 59, 0.5, 3], [24.5, 71, 0.5, 3], [25.0, 66, 1.0, 0], [25.0, 59, 0.5, 3], [25.5, 71, 0.5, 3], [26.0, 59, 1.0, 0], [26.0, 59, 0.5, 3], [26.5, 71, 0.5, 3], [27.0, 64, 1.0, 0], [27, 50, 3, 2], [27.0, 59, 0.5, 3], [27.5, 71, 0.5, 3], [28.0, 62, 1.0, 0], [28.0, 59, 0.5, 3], [28.5, 71, 0.5, 3], [29.0, 55, 1.0, 0], [29.0, 59, 0.5, 3], [29.5, 71, 0.5, 3], [30.0, 58, 2.5, 0], [30.0, 64, 6, 1], [30.0, 58, 6, 1], [30.0, 61, 6, 1], [30, 47, 3, 2], [30.0, 61, 0.5, 3], [30.5, 73, 0.5, 3], [31.0, 61, 0.5, 3], [31.5, 73, 0.5, 3], [32.0, 61, 0.5, 3], [32.5, 59, 0.5, 0], [32.5, 73, 0.5, 3], [33.0, 61, 2.75, 0], [33, 54, 3, 2], [33.0, 61, 0.5, 3], [33.5, 73, 0.5, 3], [34.0, 61, 0.5, 3], [34.5, 73, 0.5, 3], [35.0, 61, 0.5, 3], [35.5, 73, 0.5, 3], [36.0, 54, 1.25, 0], [36.0, 66, 6, 1], [36.0, 62, 6, 1], [36.0, 61, 6, 1], [36, 42, 3, 2], [36.0, 59, 0.5, 3], [36.5, 71, 0.5, 3], [37.0, 59, 0.5, 3], [37.5, 56, 0.5, 0], [37.5, 71, 0.5, 3], [38.0, 58, 0.5, 0], [38.0, 59, 0.5, 3], [38.5, 59, 0.5, 0], [38.5, 71, 0.5, 3], [39.0, 61, 0.5, 0], [39, 42, 3, 2], [39.0, 58, 0.5, 3], [39.5, 62, 0.5, 0], [39.5, 70, 0.5, 3], [40.0, 64, 0.5, 0], [40.0, 58, 0.5, 3], [40.5, 66, 0.5, 0], [40.5, 70, 0.5, 3], [41.0, 68, 0.5, 0], [41.0, 58, 0.5, 3], [41.5, 70, 0.5, 0], [41.5, 70, 0.5, 3], [42.0, 74, 3.5, 0], [42.0, 66, 6, 1], [42.0, 59, 6, 1], [42.0, 62, 6, 1], [42, 47, 3, 2], [42.0, 62, 0.5, 3], [42.5, 71, 0.5, 3], [43.0, 62, 0.5, 3], [43.5, 71, 0.5, 3], [44.0, 62, 0.5, 3], [44.5, 71, 0.5, 3], [45, 47, 3, 2], [45.0, 62, 0.5, 3], [45.5, 71, 0.5, 3], [46.0, 62, 0.5, 3], [46.5, 71, 0.5, 3], [47.0, 62, 0.5, 3], [47.5, 71, 0.5, 3]], "aqua": [[0.0, 76, 1.0, 0], [0.0, 64, 4, 1], [0.0, 65, 4, 1], [0.0, 57, 4, 1], [0.0, 57, 2.0, 2], [0.0, 96, 0.5, 3], [0.5, 88, 0.5, 3], [1.0, 75, 1.0, 0], [1.0, 95, 0.5, 3], [1.5, 87, 0.5, 3], [2.0, 76, 1.0, 0], [2.0, 57, 2.0, 2], [2.0, 96, 0.5, 3], [2.5, 88, 0.5, 3], [3.0, 75, 1.0, 0], [3.0, 95, 0.5, 3], [3.5, 87, 0.5, 3], [4.0, 76, 1.0, 0], [4.0, 65, 4, 1], [4.0, 64, 4, 1], [4.0, 62, 4, 1], [4.0, 57, 2.0, 2], [4.0, 96, 0.5, 3], [4.5, 88, 0.5, 3], [5.0, 69, 2.5, 0], [5.0, 89, 0.5, 3], [5.5, 81, 0.5, 3], [6.0, 62, 2.0, 2], [6.0, 89, 0.5, 3], [6.5, 81, 0.5, 3], [7.0, 89, 0.5, 3], [7.5, 81, 0.5, 3], [8.0, 76, 1.0, 0], [8.0, 64, 4, 1], [8.0, 65, 4, 1], [8.0, 57, 4, 1], [8.0, 57, 2.0, 2], [8.0, 96, 0.5, 3], [8.5, 88, 0.5, 3], [9.0, 75, 1.0, 0], [9.0, 95, 0.5, 3], [9.5, 87, 0.5, 3], [10.0, 76, 1.0, 0], [10.0, 57, 2.0, 2], [10.0, 96, 0.5, 3], [10.5, 88, 0.5, 3], [11.0, 75, 1.0, 0], [11.0, 95, 0.5, 3], [11.5, 87, 0.5, 3], [12.0, 76, 1.0, 0], [12.0, 66, 4, 1], [12.0, 64, 4, 1], [12.0, 57, 4, 1], [12.0, 57, 2.0, 2], [12.0, 96, 0.5, 3], [12.5, 88, 0.5, 3], [13.0, 69, 2.5, 0], [13.0, 90, 0.5, 3], [13.5, 81, 0.5, 3], [14.0, 62, 2.0, 2], [14.0, 90, 0.5, 3], [14.5, 81, 0.5, 3], [15.0, 90, 0.5, 3], [15.5, 81, 0.5, 3], [16.0, 76, 1.0, 0], [16.0, 64, 4, 1], [16.0, 63, 4, 1], [16.0, 65, 4, 1], [16.0, 57, 2.0, 2], [16.0, 96, 0.5, 3], [16.5, 88, 0.5, 3], [17.0, 75, 1.0, 0], [17.0, 95, 0.5, 3], [17.5, 87, 0.5, 3], [18.0, 76, 1.0, 0], [18.0, 56, 2.0, 2], [18.0, 96, 0.5, 3], [18.5, 88, 0.5, 3], [19.0, 77, 0.75, 0], [19.0, 96, 0.5, 3], [19.5, 89, 0.5, 3], [20.0, 74, 1.0, 0], [20.0, 62, 4, 1], [20.0, 61, 4, 1], [20.0, 64, 4, 1], [20.0, 55, 2.0, 2], [20.0, 95, 0.5, 3], [20.5, 86, 0.5, 3], [21.0, 73, 1.0, 0], [21.0, 93, 0.5, 3], [22.0, 74, 1.0, 0], [22.0, 51, 2.0, 2], [22.0, 95, 0.5, 3], [22.5, 86, 0.5, 3], [23.0, 76, 0.75, 0], [23.0, 95, 0.5, 3], [23.5, 88, 0.5, 3], [24.0, 72, 1.0, 0], [24.0, 60, 4, 1], [24.0, 59, 4, 1], [24.0, 62, 4, 1], [24.0, 57, 2.0, 2], [24.0, 93, 0.5, 3], [25.0, 71, 1.0, 0], [25.0, 93, 0.5, 3], [26.0, 72, 1.0, 0], [26.0, 50, 2.0, 2], [26.0, 93, 0.5, 3], [27.0, 74, 0.75, 0], [27.0, 93, 0.5, 3], [28.0, 71, 3.75, 0], [28.0, 59, 4, 1], [28.0, 64, 4, 1], [28.0, 52, 2.0, 2], [28.0, 92, 0.5, 3], [28.5, 83, 0.5, 3], [29.0, 92, 0.5, 3], [29.5, 83, 0.5, 3], [30.0, 52, 2.0, 2], [30.0, 92, 0.5, 3], [30.5, 83, 0.5, 3], [31.0, 92, 0.5, 3], [31.5, 83, 0.5, 3]]};
+const SONGS = {
+  swan: { notes: BGM_DATA.swan, spb: 0.85, beats: 48 },
+  aqua: { notes: BGM_DATA.aqua, spb: 0.55, beats: 32 }
+};
+let AC = null, master = null, bgmOn = localStorage.getItem('wv-bgm-on') !== '0';
+let curSong = 'swan', songStart = 0, schedTimer = null, nextBeat = 0;
+const bgmBtn = document.getElementById('bgmBtn');
+function paintBtn(){ bgmBtn.textContent = bgmOn ? '♪ BGM' : '♪ OFF'; bgmBtn.style.opacity = bgmOn ? '1' : '.55'; }
+paintBtn();
+bgmBtn.addEventListener('click', (e)=>{
+  e.stopPropagation();
+  bgmOn = !bgmOn;
+  localStorage.setItem('wv-bgm-on', bgmOn ? '1' : '0');
+  paintBtn();
+  if(bgmOn){ ensureAC(); startSong(curSong); } else { stopSong(); }
+});
+function mf(n){ return 440 * Math.pow(2, (n - 69) / 12); }
+function ensureAC(){
+  if(AC) { if(AC.state === 'suspended') AC.resume(); return; }
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  master = AC.createGain(); master.gain.value = 0.9; master.connect(AC.destination);
+}
+function tone(t, note, durBeats, spb, layer){
+  const f = mf(note), dur = durBeats * spb;
+  const g = AC.createGain(); g.connect(master);
+  const car = AC.createOscillator(), mod = AC.createOscillator(), mg = AC.createGain();
+  car.type = 'sine'; mod.type = 'sine';
+  let peak, ratio, depth, atk;
+  if(layer === 0){ peak = 0.16; ratio = 1; depth = 1.6; atk = 0.06; }
+  else if(layer === 1){ peak = 0.05; ratio = 2; depth = 0.8; atk = 0.25; }
+  else if(layer === 2){ peak = 0.13; ratio = 1; depth = 0.7; atk = 0.02; }
+  else { peak = 0.045; ratio = 3.01; depth = 2.2; atk = 0.005; }
+  car.frequency.value = f; mod.frequency.value = f * ratio;
+  mg.gain.setValueAtTime(f * depth, t);
+  mg.gain.exponentialRampToValueAtTime(Math.max(f * depth * 0.25, 1), t + Math.min(0.6, dur));
+  mod.connect(mg); mg.connect(car.frequency);
+  car.connect(g);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(peak, t + atk);
+  g.gain.setTargetAtTime(peak * 0.55, t + atk, Math.max(dur * 0.4, 0.08));
+  g.gain.setTargetAtTime(0, t + Math.max(dur - 0.08, atk), 0.07);
+  car.start(t); mod.start(t);
+  car.stop(t + dur + 0.6); mod.stop(t + dur + 0.6);
+  if(layer === 0){ // gentle vibrato for the lead
+    const lfo = AC.createOscillator(), lg = AC.createGain();
+    lfo.frequency.value = 4.6; lg.gain.value = f * 0.004;
+    lfo.connect(lg); lg.connect(car.frequency);
+    lfo.start(t + 0.25); lfo.stop(t + dur + 0.6);
+  }
+}
+function scheduler(){
+  if(!AC || !bgmOn) return;
+  const song = SONGS[curSong], ahead = AC.currentTime + 0.3;
+  while(true){
+    const tBeat = songStart + nextBeat * song.spb;
+    if(tBeat > ahead) break;
+    const b = nextBeat % song.beats;
+    for(const [nb, note, len, layer] of song.notes){
+      if(Math.abs(nb - b) < 0.001) tone(Math.max(tBeat, AC.currentTime), note, len, song.spb, layer);
+    }
+    nextBeat += 0.25;
+  }
+}
+function startSong(name){
+  if(!AC || !bgmOn) return;
+  curSong = name;
+  songStart = AC.currentTime + 0.06; nextBeat = 0;
+  if(schedTimer) clearInterval(schedTimer);
+  schedTimer = setInterval(scheduler, 90);
+}
+function stopSong(){ if(schedTimer) clearInterval(schedTimer); schedTimer = null; }
+window.BGM_switch = (name)=>{ if(name !== curSong){ if(AC && bgmOn) startSong(name); else curSong = name; } };
+function firstGesture(){
+  ensureAC();
+  if(bgmOn && !schedTimer) startSong(curSong);
+}
+addEventListener('pointerdown', firstGesture);
+addEventListener('keydown', firstGesture);
 </script>
 </body>
 </html>
