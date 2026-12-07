@@ -36,6 +36,7 @@
   #title .tb:not(.sub2){background:linear-gradient(180deg,#f6cf8c,#e0a457);color:#1d1a24;border:0;box-shadow:0 4px 0 #9a6a2e,0 8px 22px rgba(240,184,106,.22)}
   #title .tb:not(.sub2):active{transform:translateY(3px);box-shadow:0 1px 0 #9a6a2e,0 3px 10px rgba(240,184,106,.2)}
   #title .tb.sub2{background:transparent;color:#d9cfb8;border:1.5px solid rgba(240,184,106,.55);font-size:clamp(13px,2.4dvh,16px);font-weight:500;letter-spacing:.08em;min-height:clamp(44px,7.5dvh,52px)}
+  #title .tb.sub2.warn{color:#f3c2b4;border-color:rgba(226,110,90,.75);font-weight:700}
   #title .tb.sub2:active{background:rgba(240,184,106,.12)}
   @media (hover:hover){#title .tb:hover{filter:brightness(1.08)}}
   #ver{color:#5c6580;font-size:12px;text-align:center;margin-top:2px;letter-spacing:.1em}
@@ -54,7 +55,7 @@
   <div class="t-right">
     <button id="startBtn" class="tb">はじめる</button>
     <button id="resetBtn" class="tb sub2">はじめから</button>
-    <div id="ver">v1.0.6</div>
+    <div id="ver">v1.0.7</div>
   </div>
   </div>
 </div>
@@ -2056,13 +2057,15 @@ bindBtn('bM', ()=>inp.mapPressed=true);
 cv.addEventListener('pointerdown', e=>{ if(st.dialog || st.mapOpen || st.ending || st.endM1) inp.actionPressed = true; });
 
 // ---------------------------------------------------------------- title
-let uiStarted = false, resetArmed = false;
+let uiStarted = false, resetStep = 0;   // 0 = idle, 1..3 = delete confirmation n/3
 const startBtn = document.getElementById('startBtn'), resetBtn = document.getElementById('resetBtn');
 function paintTitle(){
   const has = !!readSave();
-  startBtn.textContent = has ? 'つづきから' : 'はじめる';
+  if(!has) resetStep = 0;
+  startBtn.textContent = resetStep ? 'やめる' : (has ? 'つづきから' : 'はじめる');
   resetBtn.style.display = has ? '' : 'none';
-  resetBtn.textContent = resetArmed ? 'もう一度押すと、記録を消して最初から' : 'はじめから';
+  resetBtn.textContent = resetStep ? '記録を消してはじめる（' + resetStep + '/3）' : 'はじめから';
+  resetBtn.classList.toggle('warn', resetStep > 0);
 }
 paintTitle();
 function beginGame(){
@@ -2071,7 +2074,7 @@ function beginGame(){
   document.getElementById('title').style.display = 'none';
 }
 function backToTitle(){
-  uiStarted = false; resetArmed = false;
+  uiStarted = false; resetStep = 0;
   st = newState();
   document.getElementById('title').style.display = '';
   paintTitle();
@@ -2079,6 +2082,7 @@ function backToTitle(){
 }
 startBtn.onclick = ()=>{
   if(window.BGM_gate && BGM_gate()) return;
+  if(resetStep){ resetStep = 0; paintTitle(); return; }   // やめる: nothing is deleted
   const d = readSave();
   if(d && d.world && d.world.flags && d.world.flags.cleared && d.pos && d.pos.room === 'a7r3'){ d.pos.x = 300; }
   if(d) loadGame(d); else startNew();
@@ -2086,7 +2090,7 @@ startBtn.onclick = ()=>{
 };
 resetBtn.onclick = ()=>{
   if(window.BGM_gate && BGM_gate()) return;
-  if(!resetArmed){ resetArmed = true; paintTitle(); return; }
+  if(resetStep < 3){ resetStep++; paintTitle(); return; }
   try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
   startNew(); beginGame();
 };
