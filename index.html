@@ -48,7 +48,7 @@
   <div class="t-right">
     <button id="startBtn" class="tb">はじめる</button>
     <button id="resetBtn" class="tb sub2">はじめから</button>
-    <div id="ver">v1.0.4</div>
+    <div id="ver">v1.0.5</div>
   </div>
 </div>
 <div id="wrap">
@@ -548,10 +548,10 @@ function pocket(R, x, kind, id){
   R.solids.push({x, y:T, w:20, h:130-gap, k:'block'});
   if(kind==='cat') R.deco.push({t:'pipe', x:x-6, y:FLOOR-26, w:32, h:26});
   if(kind==='water'){ R.deco.push({t:'water', x:x-90, y:FLOOR-14, w:130, h:14}); R.waterGates.push({x, y:FLOOR-20}); }
-  if(kind==='heavy') R.objs.push({t:'block', id:'blk.'+id, x:x-10, y:FLOOR-112, w:70, h:112, kg:40, look:'tansu', flagMoved:'moved.'+id, dx:120});
+  if(kind==='heavy') R.objs.push({t:'block', id:'blk.'+id, x:x-10, y:FLOOR-108, w:70, h:108, kg:40, look:'tansu', flagMoved:'moved.'+id, dx:120});
   if(kind==='low') R.solids.push({x:x-20, y:FLOOR-34, w:60, h:34, k:'squeeze'});
   if(kind==='bigdog') R.objs.push({t:'block', id:'blk.'+id, x:x+80, y:FLOOR-60, w:60, h:60, kg:40, look:'crate'});
-  R.solids.push({x:x-150, y:FLOOR-60, w:70, h:60, k:'crate'});
+  R.solids.push({x:x-(kind==='heavy'?320:190), y:FLOOR-40, w:70, h:40, k:'crate'});   // 40cm: a pug can still climb it   // the heavy pocket leaves the husky room to grab
   R.objs.push({t:'supply', id:'sup.'+id, x:x+(kind==='bigdog'?300:150), y:FLOOR-18});
   R.gates.push({t:kind, x:x, y:FLOOR-40, flag:'took.sup.'+id});
 }
@@ -1493,7 +1493,8 @@ function switchChar(){
   st.active = next;
   if(next !== 'yuma'){
     const c = act(), y = Y();
-    if(c.room !== y.room || Math.abs(c.x - y.x) > 300){ placeAt(c, y.room, y.x + y.w/2 - c.w/2, y.y + y.h); }
+    const R = ROOMS[y.room];
+    if(c.room !== y.room || Math.abs(c.x - y.x) > 300 || c.x < 0 || c.x + c.w > R.w){ placeAt(c, y.room, y.x + y.w/2 - c.w/2, y.y + y.h); }
     c.vx = 0; c.stun = 0;
     onSwitchTo(next);
   }
@@ -1572,7 +1573,7 @@ function interact(c){
       if(o.flag === 'op.s4' || o.flag === 'op.s5') sfxSafe('rope');
       return true;
     }
-    if(o.t === 'warp' && c.kind === 'yuma' && objNear(c, o, 80, 140)){
+    if(o.t === 'warp' && c.kind === 'yuma' && objNear(c, {x:o.x, y:FLOOR - 90}, 80, 140)){
       if(o.need && !F(o.need)){ toast('（瓦礫が扉に寄りかかっていて、開かない）', 3); return true; }
       toast(o.label, 3);
       placeAt(c, o.to, o.toX, FLOOR); for(const k of followersList()) placeAt(st.chars[k], o.to, o.toX - 50, FLOOR);
@@ -1730,13 +1731,15 @@ function followStep(c){
   if(c.room !== y.room){ placeAt(c, y.room, y.x - 50, y.y + y.h); }
   const P = CHARS[c.kind];
   const idx = followersList().indexOf(c.kind);
-  const tx = y.x + y.w/2 - y.face * (45 + idx * 38);
+  const R = roomOf(y);
+  const tx = Math.max(c.w, Math.min(R.w - c.w, y.x + y.w/2 - y.face * (45 + idx * 38)));   // the line stays inside the room
   const dx = tx - (c.x + c.w/2);
   const inp = {left: dx < -25, right: dx > 25};
   if(Math.abs(dx) > 25 && c.wallHit) inp.jumpPressed = true, inp.jump = true;
   if(Math.abs(dx) > 600 || Math.abs((c.y+c.h) - (y.y+y.h)) > 400 || onAsh(c)){ placeAt(c, y.room, tx - c.w/2, y.y + y.h); return; }
   if(P.fly && !c.ground) inp.down = true;
   physStep(c, inp);
+  c.x = Math.max(4, Math.min(R.w - c.w - 4, c.x));
 }
 
 // ---------------------------------------------------------------- main step
