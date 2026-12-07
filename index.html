@@ -40,7 +40,7 @@
   <div class="t-right">
     <button id="startBtn" class="tb">はじめる</button>
     <button id="resetBtn" class="tb sub2">はじめから</button>
-    <div id="ver">v0.5.1 ― M1：序章・エリア1</div>
+    <div id="ver">v0.5.2 ― M1：序章・エリア1</div>
   </div>
 </div>
 <div id="wrap">
@@ -1071,6 +1071,58 @@ for(const k in ASSETS){
 }
 document.getElementById('logoImg').src = ASSETS.logo.src;
 
+// ---------------------------------------------------------------- blending characters into the backgrounds
+// Every sprite (people, animals, props) is colour-graded toward the light of the area it is in:
+// the grade is measured from that area's background art (mean colour and brightness of the
+// lower part, where the characters stand), so each area — and any area added later — matches.
+const AREA_LIGHT = {}, GRADED = new Map();
+function areaLight(area, dark){
+  const k = area + (dark ? ':dark' : '');
+  if(AREA_LIGHT[k]) return AREA_LIGHT[k];
+  const bg = IMG[BG_OF[area]];
+  if(!bg || !bg.naturalWidth) return null;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 36;
+  const g = c.getContext('2d'); g.drawImage(bg, 0, 0, 64, 36);
+  const d = g.getImageData(0, 14, 64, 22).data; let r = 0, gg = 0, b = 0, n = 0;
+  for(let i = 0; i < d.length; i += 4){ r += d[i]; gg += d[i+1]; b += d[i+2]; n++; }
+  r /= n; gg /= n; b /= n;
+  const lum = 0.299*r + 0.587*gg + 0.114*b, mx = Math.max(r, gg, b, 1);
+  let bright = Math.max(0.62, Math.min(1, 0.6 + 0.5 * lum / 255));
+  if(dark) bright *= 0.62;
+  return AREA_LIGHT[k] = { mean:[r, gg, b], tint:[r/mx, gg/mx, b/mx], bright, desat:0.22, tintAmt:0.38, haze:0.07 };
+}
+function graded(im, area, dark){
+  if(!im || !im.naturalWidth) return im;
+  const L = areaLight(area, dark); if(!L) return im;
+  let per = GRADED.get(im); if(!per){ per = {}; GRADED.set(im, per); }
+  const k = area + (dark ? ':dark' : '');
+  if(per[k]) return per[k];
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  try{
+    const id = g.getImageData(0, 0, c.width, c.height), d = id.data;
+    const [tr, tg, tb] = L.tint, [mr, mg, mb] = L.mean;
+    for(let i = 0; i < d.length; i += 4){
+      if(!d[i+3]) continue;
+      let r = d[i], gg = d[i+1], b = d[i+2];
+      const y = 0.299*r + 0.587*gg + 0.114*b;
+      r += (y - r) * L.desat; gg += (y - gg) * L.desat; b += (y - b) * L.desat;          // a little less saturated
+      r *= 1 - L.tintAmt + L.tintAmt*tr; gg *= 1 - L.tintAmt + L.tintAmt*tg; b *= 1 - L.tintAmt + L.tintAmt*tb; // the area's colour of light
+      r *= L.bright; gg *= L.bright; b *= L.bright;                                         // and its brightness
+      r += (mr - r) * L.haze; gg += (mg - gg) * L.haze; b += (mb - b) * L.haze;             // a touch of the air
+      d[i] = r; d[i+1] = gg; d[i+2] = b;
+    }
+    g.putImageData(id, 0, 0);
+  }catch(e){ return im; }
+  per[k] = c; c.naturalWidth = c.width; c.naturalHeight = c.height;
+  return c;
+}
+let GR = null;   // the room being drawn: {area, dark}
+const G_ = im => GR ? graded(im, GR.area, GR.dark) : im;
+function contactShadow(cx, y, w){
+  ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(cx, y - 1, w * 0.55, Math.max(3, w * 0.09), 0, 0, 7); ctx.fill();
+}
+
 // ---------------------------------------------------------------- sound hooks
 Object.assign(SFX_FILES, {
   stepYuma: ['footstep_concrete_000.mp3','footstep_concrete_001.mp3','footstep_concrete_002.mp3','footstep_concrete_003.mp3','footstep_concrete_004.mp3'],
@@ -1211,7 +1263,7 @@ function drawSolid(s, R){
       ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(s.x, s.y, s.w, 4);
       ctx.fillStyle = 'rgba(0,0,0,0.18)'; for(let i=0;i<4;i++) ctx.fillRect(s.x + rnd(s.x+i)*s.w*0.8, s.y + rnd(s.y+i)*s.h*0.8, 10, 6); break;
     case 'heavy':
-      if(IMG.props && IMG.props.tansu && IMG.props.tansu.naturalWidth){ ctx.drawImage(IMG.props.tansu, s.x, s.y, s.w, s.h); break; }
+      if(IMG.props && IMG.props.tansu && IMG.props.tansu.naturalWidth){ contactShadow(s.x + s.w/2, s.y + s.h, s.w); ctx.drawImage(G_(IMG.props.tansu), s.x, s.y, s.w, s.h); break; }
       ctx.fillStyle = '#8a5a30'; ctx.fillRect(s.x, s.y, s.w, s.h);
       ctx.strokeStyle = '#4a2e14'; ctx.lineWidth = 2;
       for(let i=1;i<4;i++){ const yy = s.y + i*s.h/4; ctx.beginPath(); ctx.moveTo(s.x+4, yy); ctx.lineTo(s.x+s.w-4, yy); ctx.stroke(); ctx.fillStyle='#d8b060'; ctx.fillRect(s.x+s.w/2-5, yy-s.h/8-2, 10, 4); }
@@ -1249,16 +1301,17 @@ function spriteFor(kind, c){
   return set.stand;
 }
 function drawChar(c, isActive){
-  const P = CHARS[c.kind], im = spriteFor(c.kind, c);
+  const P = CHARS[c.kind], im = G_(spriteFor(c.kind, c));
   if(!im || !im.naturalWidth) return;
   const dh = P.drawH, dw = dh * im.naturalWidth / im.naturalHeight;
   const cx = c.x + c.w/2, by = c.y + c.h;
+  if(c.ground && !c.climb) contactShadow(cx, by, P.human ? c.w * 1.3 : dw * 0.75);
   ctx.save(); ctx.translate(cx, by);
   if(c.stun > 0 && Math.floor(c.stun/4)%2) ctx.globalAlpha = 0.5;
   const alt = Math.floor(st.time/8) % 2;
-  const climbIm = c.climb && IMG.calicoClimb && IMG.calicoClimb[alt ? 'a' : 'b'];
-  const digIm = c.digT > 0 && IMG.shibaDig && IMG.shibaDig[Math.floor(c.digT/5) % 2 ? 'a' : 'b'];
-  const crouchIm = c.crouch && IMG.yumaCrouch && IMG.yumaCrouch.stand;
+  const climbIm = c.climb && IMG.calicoClimb && G_(IMG.calicoClimb[alt ? 'a' : 'b']);
+  const digIm = c.digT > 0 && IMG.shibaDig && G_(IMG.shibaDig[Math.floor(c.digT/5) % 2 ? 'a' : 'b']);
+  const crouchIm = c.crouch && IMG.yumaCrouch && G_(IMG.yumaCrouch.stand);
   if(climbIm && climbIm.naturalWidth){
     // vertical climbing frame: paws on the wall face, tail hanging below
     const h2 = 80, w2 = h2 * climbIm.naturalWidth / climbIm.naturalHeight;
@@ -1283,7 +1336,7 @@ function drawChar(c, isActive){
 }
 const PROP_W = { collar:16, key:14, supply:36 };
 function drawProp(name, cx, bottom, w){
-  const im = IMG.props && IMG.props[name];
+  const im = G_(IMG.props && IMG.props[name]);
   if(!im || !im.naturalWidth) return false;
   const h = w * im.naturalHeight / im.naturalWidth;
   ctx.drawImage(im, cx - w/2, bottom - h, w, h); return true;
@@ -1315,19 +1368,19 @@ function drawObj(o, R){
     } else if(!F(o.flag)){ ctx.fillStyle = '#9aa3b5'; ctx.fillRect(o.x - 6, o.y - 10, 12, 20); ctx.fillStyle = '#ffd94d'; ctx.globalAlpha = 0.5 + 0.5*Math.sin(st.time/10); ctx.beginPath(); ctx.arc(o.x, o.y - 18, 4, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   } else if(o.t === 'npc'){
     if(o.hideIf && F(o.hideIf)) return;
-    const im = IMG[o.spr] && IMG[o.spr].stand;
-    if(im && im.naturalWidth){ const h = o.h, w = h * im.naturalWidth / im.naturalHeight;
+    const im = G_(IMG[o.spr] && IMG[o.spr].stand);
+    if(im && im.naturalWidth){ const h = o.h, w = h * im.naturalWidth / im.naturalHeight; contactShadow(o.x, FLOOR, 55);
       ctx.save(); ctx.translate(o.x, FLOOR); ctx.scale(o.face || 1, 1); ctx.drawImage(im, -w/2, -h, w, h); ctx.restore(); }
   } else if(o.t === 'rescue'){
     if(!F('join.shiba')){
-      const im = IMG.shiba && IMG.shiba.stand;
+      const im = G_(IMG.shiba && IMG.shiba.stand);
       if(im && im.naturalWidth){ const dh = CHARS.shiba.drawH, dw = dh*im.naturalWidth/im.naturalHeight; ctx.drawImage(im, o.x - dw/2 - 20, FLOOR - dh, dw, dh); }
       ctx.save(); ctx.translate(o.x, FLOOR - 40); ctx.rotate(-0.25); ctx.fillStyle = '#8c2f2a'; ctx.fillRect(-110, -18, 200, 36); ctx.fillStyle='#e9d9a8'; ctx.fillRect(-100,-8,140,10); ctx.restore();
     }
   } else if(o.t === 'oldman'){
     if(o.hideIf && F(o.hideIf)) return;
-    const om = IMG.oldman && IMG.oldman.stand;
-    if(om && om.naturalWidth){ const w = 165, h = w * om.naturalHeight / om.naturalWidth; ctx.drawImage(om, o.x - w/2, o.y - h + 4, w, h); return; }
+    const om = G_(IMG.oldman && IMG.oldman.stand);
+    if(om && om.naturalWidth){ contactShadow(o.x, o.y, 150); const w = 165, h = w * om.naturalHeight / om.naturalWidth; ctx.drawImage(om, o.x - w/2, o.y - h + 4, w, h); return; }
     ctx.fillStyle = '#3c4a66'; ctx.beginPath(); ctx.ellipse(o.x, o.y - 14, 80, 16, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#c7a98a'; ctx.beginPath(); ctx.arc(o.x - 86, o.y - 18, 13, 0, 7); ctx.fill();
     ctx.fillStyle = '#ddd'; ctx.beginPath(); ctx.arc(o.x - 90, o.y - 26, 8, Math.PI, 0); ctx.fill();
@@ -1375,6 +1428,7 @@ function drawWorld(){
   }
   ctx.fillStyle = R.dark ? 'rgba(8,8,14,0.72)' : 'rgba(12,16,30,0.28)'; ctx.fillRect(0,0,VW,VH);
   const sh = st.shake ? (Math.random()-0.5) * st.shake : 0;
+  GR = {area: R.area, dark: !!R.dark};
   ctx.setTransform(z, 0, 0, z, -st.camX*z + sh, -st.camY*z);
   for(const d of R.deco) if(d.t !== 'pipe') drawDeco(d, R);
   // pits (dug) read as dark holes
@@ -1401,6 +1455,7 @@ function drawWorld(){
   for(const k of st.joined){ const a = st.chars[k]; if(k !== st.active && a.room === R.id) drawChar(a, false); }
   if(y.room === R.id && st.active !== 'yuma') drawChar(y, false);
   drawChar(c, true);
+  GR = null;
   ctx.setTransform(1,0,0,1,0,0);
 }
 function drawHUD(){
