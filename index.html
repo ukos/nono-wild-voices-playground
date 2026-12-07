@@ -36,7 +36,7 @@
   @media (orientation: portrait){ #rotate-notice{display:flex} }
   #title{position:fixed;inset:0;background:#000;display:flex;flex-direction:row;align-items:stretch;z-index:5;box-sizing:border-box}
   .t-group{display:contents}
-  .t-left{flex:0 0 50%;display:flex;align-items:center;justify-content:center}
+  .t-left{flex:0 0 55%;display:flex;align-items:center;justify-content:flex-end;padding-right:clamp(16px,2.5vw,36px);box-sizing:border-box}
   #title img{height:min(92dvh,46vw);width:auto;max-width:94%;border:1px solid #fff;border-radius:18px}
   .t-right{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:clamp(8px,2.4dvh,16px);padding:16px 28px 16px 8px;box-sizing:border-box}
   /* salvaged-material buttons: a wooden plank (start over) and a concrete chunk (continue) */
@@ -46,7 +46,7 @@
   #title .tb.concrete .ink{color:#18181a;transform:rotate(.5deg)}
   #title .tb.warn .ink{color:#8a1308}
   #title .tb.plank{--ar:3.4}
-  #title .tb.concrete{--ar:2.7;padding:5% 12% 0}
+  #title .tb.concrete{--ar:2.7;padding:0 12% 1.5%}
   #title .tb.sub2{font-size:clamp(17px,3.6dvh,22px)}
   #title .tb:active{transform:translateY(3px) scale(.98);filter:drop-shadow(0 2px 3px rgba(0,0,0,.6)) brightness(.92)}
   @media (hover:hover){#title .tb:hover{filter:drop-shadow(0 6px 8px rgba(0,0,0,.55)) brightness(1.08)}}
@@ -66,7 +66,7 @@
   <div class="t-right">
     <button id="startBtn" class="tb">はじめる</button>
     <button id="resetBtn" class="tb sub2">はじめから</button>
-    <div id="ver">v1.0.11</div>
+    <div id="ver">v1.0.12</div>
   </div>
   </div>
 </div>
